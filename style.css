@@ -1,0 +1,69 @@
+:root{color-scheme:light;
+--noir:#1f2023;--fond:#fff;--encre:#1f2023;--doux:#62656b;--trait:#dfe0e3;--creux:#eeeff1;--gris:#f5f5f6;
+--faute:#b3141f;--faute-f:#fde4e5;--doute:#6b4a00;--doute-f:#fdf0c8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 -apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:32px}h2{font-size:21px}h3{font-size:17px;margin:0}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;padding:10px 18px;font-weight:600;cursor:pointer;background:var(--creux)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
+.fort,.lampe{background:var(--noir);color:#fff}
+.large{width:100%}.nu{background:none;padding-inline:10px}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--trait);border-radius:10px;padding:10px 12px;background:var(--fond)}
+textarea{resize:vertical;line-height:1.45}label{display:block;font-weight:600;font-size:15px}label>*{margin-top:4px;font-weight:400}
+.page{max-width:680px;margin:auto;padding:20px max(18px,env(safe-area-inset-right,0px)) 120px max(18px,env(safe-area-inset-left,0px));display:grid;gap:18px}
+.note{color:var(--doux);font-size:15px}
+.haut{position:relative;padding:36px 18px 24px;background:var(--gris);border-bottom:1px solid var(--trait)}
+.haut h1,.haut p{max-width:644px;margin-inline:auto}.haut p{margin-top:6px;color:var(--doux)}
+.haut claude-share{position:absolute;right:10px;top:8px}
+.barre{display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 8px;background:var(--fond);border-bottom:1px solid var(--trait)}
+.barre button{background:none}.barre strong{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scenes{list-style:none;margin:0;padding:0;border-top:1px solid var(--trait)}
+.scenes li{display:flex;align-items:center;border-bottom:1px solid var(--trait)}
+.scenes .ouvre{flex:1;text-align:left;background:none;padding:14px 4px;font-weight:400;border-radius:0}
+.scenes b{display:block;font-size:17px}.scenes span{color:var(--doux);font-size:15px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix button{border:2px solid transparent;padding:8px 14px}
+.choix button[aria-pressed=true]{background:var(--noir);color:#fff}
+.pied{position:fixed;inset:auto 0 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));background:var(--fond);border-top:1px solid var(--trait);z-index:2}
+.pied>*{max-width:644px;margin:auto;display:flex;gap:10px}.pied button{flex:1}
+.ligne{display:grid;gap:8px;padding:14px 0;border-bottom:1px solid var(--trait)}
+.ligne .tete{display:flex;gap:6px}.ligne .tete button{flex:none;padding:10px 12px}
+.voix{padding:14px 0;border-bottom:1px solid var(--trait);display:grid;gap:10px}
+.voix .tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.voix .trois{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.voix select{padding-inline:8px}
+.texte{border-top:1px solid var(--trait)}
+.texte button{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--trait);padding:10px 6px;font-weight:400}
+.texte button b{display:block;font-size:14px;color:var(--doux)}.texte button.ici{background:var(--doute-f)}
+.texte em,.didas{color:var(--doux);font-style:italic}
+.jauge{height:8px;border-radius:4px;background:var(--creux);overflow:hidden}.jauge i{display:block;height:100%;background:var(--noir)}
+/* Répétition */
+.scene{height:100%;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;background:var(--gris)}
+.scene .suivi{height:4px;background:var(--trait)}.scene .suivi i{display:block;height:100%;background:var(--noir)}
+.plateau{overflow-y:auto;padding:24px 18px;display:flex;flex-direction:column;gap:18px;text-align:center}
+.plateau>:first-child{margin-top:auto}.plateau>:last-child{margin-bottom:auto}
+.panneau{background:#fff;border:1px solid var(--trait);border-radius:12px;padding:20px 18px;width:100%;max-width:620px;align-self:center}
+.panneau b{display:block;color:var(--doux);font-size:15px;margin-bottom:6px}
+.panneau p{font-size:clamp(20px,5.6vw,26px);line-height:1.35;overflow-wrap:anywhere}.panneau em{color:var(--doux)}
+.micro{width:120px;height:120px;flex:none;align-self:center;border-radius:50%;background:var(--noir);color:#fff;display:grid;place-items:center;margin-block:46px 24px;box-shadow:0 0 0 calc(var(--n,0)*42px) #d3d5d9}
+.micro svg{width:46px}.etat{font-weight:600;font-size:18px;align-self:center}
+.cmd{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--trait);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cmd button{padding-inline:6px}
+/* Bilan */
+.score{text-align:center;padding:26px 18px;background:var(--gris);border-bottom:1px solid var(--trait)}.score .n{font-size:56px;font-weight:700;line-height:1.1}
+.score p{color:var(--doux)}
+.rep{padding:16px 0;border-bottom:1px solid var(--trait);display:grid;gap:10px}
+.rep .dire{font-size:18px;line-height:1.75}
+.mot{padding:2px 5px;border-radius:5px;min-height:0;font-weight:600;font-size:inherit;line-height:1.35;display:inline}
+.mot.f{background:var(--faute-f);color:var(--faute)}.mot.d{background:var(--doute-f);color:var(--doute)}
+.mot s{font-weight:400}.mot.oubli{text-decoration:underline dotted 2px;text-underline-offset:4px}
+.outils{display:flex;flex-wrap:wrap;gap:8px}.outils button{min-height:44px;padding:8px 14px}
+audio{width:100%}
+#avis{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);background:var(--noir);color:#fff;border-radius:12px;padding:12px 16px;z-index:9;box-shadow:0 6px 24px #0006}
+#avis:empty{display:none}
+/* Plein écran sur iPhone */
+.barre{padding-top:calc(4px + env(safe-area-inset-top,0px))}.haut{padding-top:calc(36px + env(safe-area-inset-top,0px))}

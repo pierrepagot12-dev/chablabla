@@ -1,0 +1,35 @@
+# Chablabla
+
+Un outil gratuit pour répéter son texte de théâtre, seul, sur son téléphone.
+Il lit les autres rôles, écoute vos répliques et montre à la fin de la scène les mots oubliés, ajoutés ou remplacés.
+
+## Utiliser l'outil
+
+1. Photographiez les pages de la scène, ou collez le texte, puis relisez.
+2. Choisissez votre rôle et décrivez vos partenaires (homme ou femme, âge, tempérament).
+3. Jouez la scène. « Souffler » montre les mots suivants, « Refaire » reprend la réplique.
+4. Relisez le bilan, réécoutez-vous, et téléchargez la prise si vous le souhaitez. Elle est effacée à la suivante.
+
+Tout se passe sur le téléphone : textes, photos et enregistrements ne sont envoyés nulle part.
+La première ouverture télécharge environ 84 Mo pour l'écoute.
+
+## Faire marcher le site
+
+Il n'y a rien à compiler ni de serveur à programmer : ce sont des fichiers à servir tels quels, en **https** (le micro l'exige).
+Pour essayer sur un ordinateur, depuis ce dossier : `python3 -m http.server`, puis ouvrir `http://localhost:8000`.
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.html`, `style.css` | la page et son apparence |
+| `app.js` | les écrans, la scène, les voix, le micro, le bilan |
+| `texte.js` | la comparaison mot à mot et la lecture d'un texte collé |
+| `photo.js`, `photo/` | la lecture des photos de pages |
+| `reco/` | l'écoute (moteur et modèle français, coupés en parts de 4 Mio) |
+| `son/` | la fabrication des fichiers MP3 |
+| `sw.js`, `manifest.webmanifest`, `icones/` | l'installation sur l'écran d'accueil |
+
+Après un changement, augmentez le numéro de `CACHE` dans `sw.js`.
+
+## Logiciels utilisés
+
+Voir [LICENCES.md](LICENCES.md).
