@@ -73,7 +73,7 @@ function aller(nom, plus = {}) {
   taire(); vue = { nom, ...plus };
   try { sessionStorage.setItem('vue', JSON.stringify({ nom: nom === 'jeu' ? 'prep' : nom, id: plus.id })); } catch {}
   if (plus.id && !laScene()) vue = { nom: 'accueil' };
-  ({ accueil, ajout, corriger, prep, jeu, bilan })[vue.nom](); scrollTo(0, 0);
+  ({ accueil, ajout, persos, corriger, prep, jeu, bilan })[vue.nom](); scrollTo(0, 0);
 }
 const rolesDe = sc => [...new Set(sc.lignes.map(l => l.role).filter(Boolean))];
 const barre = (t, retour) => `<div class="barre"><button data-go="${retour}" aria-label="Retour">Retour</button><strong>${esc(t)}</strong></div>`;
@@ -105,6 +105,7 @@ function ajout() {
   let brouillon = ''; try { brouillon = sessionStorage.getItem('brouillon') || ''; } catch {}
   app.innerHTML = barre('Ajouter une scène', 'accueil') + `<div class="page">
   <h2>Photographier le texte</h2><p class="note">Une page par photo, bien à plat et bien éclairée. Prenez-les dans l’ordre. ${SEUL ? 'Elles sont lues sur votre téléphone et n’en sortent pas.' : 'Claude lit les photos pour recopier le texte.'}</p>
+  ${SEUL ? `<div><p><b>Avant la photo, marquez la page :</b></p><ul class="code"><li><i class="c-jaune"></i><span><b>Jaune</b> sur le nom de votre personnage</span></li><li><i class="c-bleu"></i><span><b>Bleu</b> sur le nom des autres personnages</span></li><li><i class="c-rouge"></i><span><b>Rouge</b> sur les didascalies et le texte coupé. Pour un grand passage, tracez un cadre autour.</span></li></ul></div>` : ''}
   <input type="file" id="photos" accept="image/jpeg,image/png,image/webp" multiple hidden>
   <button class="fort large" id="prendre">Choisir ou prendre des photos</button><div id="liste" class="note"></div>
   <button class="lampe large" id="lire" hidden>Lire les photos</button><div id="etape"></div>
@@ -116,15 +117,15 @@ function ajout() {
   $('#photos').onchange = e => { photos.push(...e.target.files); e.target.value = ''; liste(); };
   $('#colle').oninput = e => { try { sessionStorage.setItem('brouillon', e.target.value); } catch {} };
   $('#coller').onclick = () => {
-    const lignes = Texte.lire($('#colle').value).map(l => ({ ...l, role: l.role.toLocaleUpperCase('fr') }));
-    if (!lignes.some(l => l.role)) return avis('Je n’ai pas trouvé de noms de personnages. Écrivez par exemple « NICOLE : Que dites-vous ? », une réplique par ligne.', 9000);
+    const lignes = $('#colle').value.split(/\r?\n/).filter(l => l.trim()).map(texte => ({ texte }));
+    if (!Texte.personnages(lignes).some(p => p.sur)) return avis('Je n’ai pas trouvé de noms de personnages. Écrivez par exemple « NICOLE : Que dites-vous ? », une réplique par ligne.', 9000);
     try { sessionStorage.removeItem('brouillon'); } catch {}
-    creer('', lignes);
+    valider(lignes);
   };
   $('#lire').onclick = lirePhotos;
 }
-function creer(titre, lignes) {
-  const sc = { id: neuf(), titre: titre || 'Nouvelle scène', lignes, moi: [], voix: {}, maj: Date.now() };
+function creer(titre, lignes, moi = []) {
+  const sc = { id: neuf(), titre: titre || 'Nouvelle scène', lignes, moi, voix: {}, maj: Date.now() };
   S.scenes.unshift(sc); sauver(sc); aller('corriger', { id: sc.id });
 }
 async function lirePhotos() {
@@ -134,22 +135,21 @@ async function lirePhotos() {
   const fini = () => { btn.disabled = false; if ($('#prendre')) $('#prendre').disabled = false; };
   etape('Préparation…');
   if (SEUL) {
-    const textes = []; let arret = false;
+    const lu = []; let arret = false, rouges = 0;
     try {
       for (const ph of photos) {
         etape(`Lecture de la page ${i + 1} sur ${photos.length}`); $('#stop').onclick = () => { arret = true; Photo.fermer(); $('#stop').disabled = true; };
         const t = await Promise.race([Photo.lire(ph, p => { const j = $('#etape .jauge i'); if (j) j.style.width = (i + p) / photos.length * 100 + '%'; }), new Promise((_, non) => { const h = setInterval(() => { if (arret || vue.nom !== 'ajout') { clearInterval(h); non(0); } }, 200); setTimeout(() => clearInterval(h), 180000); })]);
-        textes.push(t); i++;
+        lu.push(...t.lignes); rouges += t.rouges; i++;
       }
     } catch (e) {
       Photo.fermer(); if (vue.nom !== 'ajout') return; fini();
       et.innerHTML = `<p>${arret ? 'Lecture arrêtée.' : `La page ${i + 1} n’a pas pu être lue. Vérifiez votre connexion si c’est la première fois, ou reprenez la photo.`}</p>`; return;
     }
     Photo.fermer(); if (vue.nom !== 'ajout') return;
-    const lu = Texte.lire(textes.join('\n')).map(l => ({ ...l, role: l.role.toLocaleUpperCase('fr') }));
-    if (lu.some(l => l.role)) return creer('', lu);
-    fini(); et.innerHTML = textes.join('').trim() ? '<p>Le texte est lu, mais je n’y reconnais pas de noms de personnages. Je l’ai placé ci-dessous : ajoutez « NOM : » devant chaque réplique.</p>' : '<p>Je n’ai rien pu lire sur ces photos. Essayez une photo plus nette, cadrée sur une seule page.</p>';
-    if (textes.join('').trim()) { $('#colle').value = textes.join('\n'); $('#colle').dispatchEvent(new Event('input')); }
+    if (Texte.personnages(lu).some(p => p.sur)) return valider(lu, rouges);
+    fini(); et.innerHTML = lu.length ? '<p>Le texte est lu, mais je n’y trouve pas de noms de personnages. Surlignez-les en bleu et reprenez la photo, ou ajoutez « NOM : » devant chaque réplique dans le texte ci-dessous.</p>' : '<p>Je n’ai rien pu lire sur ces photos. Essayez une photo plus nette, cadrée sur une seule page.</p>';
+    if (lu.length) { $('#colle').value = lu.map(l => l.texte).join('\n'); $('#colle').dispatchEvent(new Event('input')); }
     return;
   }
   const sample = await outil('sample'), lim = await sample?.limits().catch(() => null);
@@ -181,30 +181,71 @@ async function lirePhotos() {
   else { fini(); et.innerHTML = '<p>Je n’ai trouvé aucune réplique sur ces photos. Essayez une photo plus nette, cadrée sur une seule page.</p>'; }
 }
 
+/* ---------- Personnages trouvés, à valider avant le découpage ---------- */
+let lecture = null; // { lignes, rouges, noms }
+const garderLecture = () => { try { sessionStorage.setItem('lecture', JSON.stringify(lecture)); } catch {} };
+function valider(lignes, rouges = 0) {
+  const tous = Texte.personnages(lignes);
+  lecture = { lignes, rouges, noms: tous.filter(p => p.sur), autres: tous.filter(p => !p.sur) };
+  garderLecture(); aller('persos');
+}
+function persos() {
+  if (!lecture) try { lecture = JSON.parse(sessionStorage.getItem('lecture')); } catch {}
+  if (!lecture) return aller('ajout');
+  const { noms, autres, rouges } = lecture, fois = n => n > 1 ? n + ' répliques' : n ? '1 réplique' : 'Ajouté par vous';
+  app.innerHTML = barre('Les personnages', 'ajout') + `<div class="page"><p>Voici les noms trouvés. Corrigez ceux qui sont mal lus et retirez ceux qui n’en sont pas : seuls ces noms ouvriront une réplique.</p>
+  <div id="noms">${noms.map((p, i) => `<div class="ligne" data-i="${i}"><div class="tete"><input value="${esc(p.nom)}" aria-label="Nom du personnage"><button data-a="retirer" aria-label="Retirer ${esc(p.nom)}">Retirer</button></div><p class="note">${fois(p.n)}${p.moi ? ', votre rôle' : ''}</p></div>`).join('')}</div>
+  <button class="large" id="nouveau">Ajouter un personnage</button>
+  ${autres.length ? `<div><p class="note">Autres noms possibles :</p><div class="choix">${autres.map((p, i) => `<button data-autre="${i}">Ajouter ${esc(p.nom)}</button>`).join('')}</div></div>` : ''}
+  ${rouges ? `<p class="note">${rouges > 1 ? rouges + ' passages en rouge ont été écartés.' : 'Un passage en rouge a été écarté.'}</p>` : ''}</div>
+  <div class="pied"><div><button class="fort" id="valider">Valider les personnages</button></div></div>`;
+  const z = $('#noms');
+  z.oninput = e => { noms[e.target.closest('.ligne').dataset.i].nom = e.target.value; garderLecture(); };
+  z.onclick = e => { if (e.target.dataset.a) { const [p] = noms.splice(e.target.closest('.ligne').dataset.i, 1); if (p.n) autres.push(p); garderLecture(); persos(); } };
+  $('#nouveau').onclick = () => { noms.push({ nom: '', vus: [], n: 0 }); garderLecture(); persos(); $('.ligne:last-child input', $('#noms')).focus(); };
+  app.querySelectorAll('[data-autre]').forEach(b => b.onclick = () => { noms.push(...autres.splice(b.dataset.autre, 1)); garderLecture(); persos(); });
+  $('#valider').onclick = () => {
+    const bons = noms.map(p => ({ ...p, nom: p.nom.trim().toLocaleUpperCase('fr') })).filter(p => p.nom), lignes = Texte.decouper(lecture.lignes, bons);
+    if (!lignes.some(l => l.role)) return avis('Aucune réplique ne commence par ces noms. Vérifiez leur orthographe.');
+    const moi = [...new Set(bons.filter(p => p.moi).map(p => p.nom))];
+    lecture = null; try { sessionStorage.removeItem('lecture'); } catch {}
+    creer('', lignes, moi);
+  };
+}
+
 /* ---------- Correction du texte ---------- */
 function corriger() {
   const sc = laScene();
-  app.innerHTML = barre('Vérifier le texte', 'prep') + `<div class="page"><p>Relisez avant de répéter : la correction se fait au mot à mot sur ce texte.</p>
-  <label>Titre<input id="titre" value="${esc(sc.titre)}"></label><datalist id="roles">${rolesDe(sc).map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+  app.innerHTML = barre('Vérifier le texte', 'prep') + `<div class="page"><p>Relisez avant de répéter : la correction se fait au mot à mot sur ce texte. S’il manque une réplique, touchez « Ajouter une réplique ici » à sa place.</p>
+  <label>Titre<input id="titre" value="${esc(sc.titre)}"></label>
   <div id="lignes"></div></div><div class="pied"><div><button class="fort" data-go="prep">Le texte est bon</button></div></div>`;
   $('#titre').oninput = e => { sc.titre = e.target.value || 'Sans titre'; sauver(sc); };
   const z = $('#lignes');
   const haut = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; };
+  const AUTRE = '+', ici = i => `<button class="ajoute" data-a="plus" data-i="${i}">Ajouter une réplique ici</button>`;
+  const roles = l => `<select aria-label="Personnage"><option value="">Didascalie (non lue)</option>${[...new Set([...rolesDe(sc), l.role].filter(Boolean))].map(r => `<option${r === l.role ? ' selected' : ''}>${esc(r)}</option>`).join('')}<option value="${AUTRE}">Autre personnage…</option></select>`;
   const dessin = () => {
-    z.innerHTML = sc.lignes.map((l, i) => `<div class="ligne" data-i="${i}"><div class="tete"><input id="r${i}" list="roles" value="${esc(l.role)}" placeholder="Didascalie (non lue)" aria-label="Personnage"><button data-a="plus" aria-label="Ajouter une réplique après">Ajouter</button><button data-a="moins" aria-label="Supprimer cette réplique">Ôter</button></div><textarea id="t${i}" rows="1" aria-label="Réplique">${esc(l.text)}</textarea></div>`).join('') || '<button data-a="plus">Ajouter une réplique</button>';
+    z.innerHTML = ici(0) + sc.lignes.map((l, i) => `<div class="ligne" data-i="${i}"><div class="tete">${roles(l)}<button data-a="moins" aria-label="Supprimer cette réplique">Ôter</button></div><textarea id="t${i}" rows="1" aria-label="Réplique">${esc(l.text)}</textarea></div>` + ici(i + 1)).join('');
     z.querySelectorAll('textarea').forEach(haut);
   };
   dessin();
   z.oninput = e => {
-    const i = +e.target.closest('.ligne').dataset.i;
-    if (e.target.tagName === 'TEXTAREA') { sc.lignes[i].text = e.target.value; haut(e.target); } else sc.lignes[i].role = e.target.value.trim().toLocaleUpperCase('fr');
+    const i = +e.target.closest('.ligne').dataset.i, l = sc.lignes[i];
+    if (e.target.tagName === 'TEXTAREA') { l.text = e.target.value; haut(e.target); }
+    else if (e.target.value === AUTRE) {
+      const n = document.createElement('input'); n.placeholder = 'Nom du personnage'; n.setAttribute('aria-label', 'Nom du personnage');
+      n.onchange = () => dessin(); e.target.replaceWith(n); n.focus(); return;
+    } else l.role = e.target.tagName === 'INPUT' ? e.target.value.trim().toLocaleUpperCase('fr') : e.target.value;
     sauver(sc);
   };
   z.onclick = e => {
     const a = e.target.dataset.a; if (!a) return;
-    const i = +(e.target.closest('.ligne')?.dataset.i ?? -1);
-    if (a === 'plus') sc.lignes.splice(i + 1, 0, { role: '', text: '' }); else sc.lignes.splice(i, 1);
-    sauver(sc); dessin(); if (a === 'plus') $('#r' + (i + 1)).focus();
+    if (a === 'plus') {
+      // Rôle proposé : celui qui parlait avant le dernier, puisque les répliques alternent souvent
+      const i = +e.target.dataset.i, avant = sc.lignes.slice(0, i).map(l => l.role).filter(Boolean), der = avant.at(-1);
+      sc.lignes.splice(i, 0, { role: avant.findLast(r => r !== der) || rolesDe(sc).find(r => r !== der) || der || '', text: '' });
+      sauver(sc); dessin(); $('#t' + i).focus();
+    } else { sc.lignes.splice(+e.target.closest('.ligne').dataset.i, 1); sauver(sc); dessin(); }
   };
 }
 
@@ -550,7 +591,7 @@ if (SEUL && 'serviceWorker' in navigator && location.protocol !== 'file:') { nav
   try { const g = await magasin('etat', 'readonly', o => o.get('S')); if (g?.scenes) S = { ...S, ...g, reglages: { ...S.reglages, ...g.reglages } }; } catch {}
   if (!S.scenes.some(s => s.exemple) && !S.sansExemple) S.scenes.push(exemple());
   let v = null; try { v = JSON.parse(sessionStorage.getItem('vue')); } catch {}
-  if (v && ['accueil', 'ajout', 'corriger', 'prep', 'bilan'].includes(v.nom) && (!v.id || S.scenes.some(s => s.id === v.id))) aller(v.nom, v.id ? { id: v.id } : {}); else aller('accueil');
+  if (v && ['accueil', 'ajout', 'persos', 'corriger', 'prep', 'bilan'].includes(v.nom) && (!v.id || S.scenes.some(s => s.id === v.id))) aller(v.nom, v.id ? { id: v.id } : {}); else aller('accueil');
   outil('tts').then(t => ttsClaude = t); synchro();
 })();
 }
